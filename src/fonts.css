@@ -1,0 +1,87 @@
+/* 两套字体分开：拉丁字符 JetBrains Mono，汉字 Noto Sans SC（fontsource 分片自托管） */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --board-font: "JetBrains Mono", "Noto Sans SC", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font-family: var(--board-font);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid #e5e5e5;
+  background: #ffffff;
+  color: #1b1b1f;
+  font-size: 14px;
+}
+html[data-theme="dark"] .topbar {
+  background: #121212;
+  color: #e3e3e8;
+  border-bottom-color: #2a2a2a;
+}
+.title {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.theme-toggle {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.theme-toggle:hover {
+  opacity: 1;
+}
+.board {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Excalidraw 界面字体也换成这两套 */
+.excalidraw {
+  --ui-font: "JetBrains Mono", "Noto Sans SC", system-ui, sans-serif;
+}
