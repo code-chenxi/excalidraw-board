@@ -168,14 +168,74 @@ html[data-theme="dark"] .topbar {
 .uploaded-font-delete:hover { opacity: 1; background: rgba(127,127,127,.2); }
 .uploaded-font-delete svg { width: 11px; height: 11px; }
 
-/* 字号数字输入：紧凑小框，与原生 S/M/L/XL 同高 36px，px 内嵌右侧。
-   选择器加 .excalidraw 前缀提高优先级，避免包内 input 通用样式把框撑宽 */
-.excalidraw .size-controls { margin-top: 6px; }
+/* 字号滑杆 + 紧凑数字框：与原生 S/M/L/XL 同高 36px，px 内嵌右侧。
+   选择器加 .excalidraw 前缀提高优先级，避免包内 input 通用样式干扰 */
+.excalidraw .size-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.excalidraw .size-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  cursor: pointer;
+}
+.excalidraw .size-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right,
+    var(--color-primary, #6965db) var(--size-fill, 0%),
+    var(--default-border-color, #d6d6e0) var(--size-fill, 0%));
+}
+.excalidraw .size-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 2px solid var(--color-surface-lowest, #fff);
+  border-radius: 50%;
+  background: var(--color-primary, #6965db);
+  box-shadow: 0 1px 4px rgba(0,0,0,.25);
+}
+.excalidraw .size-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--default-border-color, #d6d6e0);
+}
+.excalidraw .size-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-primary, #6965db);
+}
+.excalidraw .size-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface-lowest, #fff);
+  border-radius: 50%;
+  background: var(--color-primary, #6965db);
+  box-shadow: 0 1px 4px rgba(0,0,0,.25);
+}
+.excalidraw .size-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--color-surface-primary-container, rgba(105,101,219,.3));
+}
 .excalidraw .size-field {
   box-sizing: border-box;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  width: 72px;
+  width: 62px;
   height: 36px;
   padding: 0 8px;
   border: 1px solid var(--default-border-color, #d6d6e0);
