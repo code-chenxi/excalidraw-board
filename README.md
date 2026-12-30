@@ -10,11 +10,14 @@
 - 场景自动保存到浏览器 localStorage，刷新不丢
 - 导出用画板自带菜单（左上角）：PNG、SVG、`.excalidraw` 源文件，也可导入
   `.excalidraw` 继续编辑；导出 PNG 可选嵌场景数据，拖回画板能再改
-- 顶栏「颜色」面板：描边/填充切换、自定义色盘（原生 color input）、
+- 标题栏只留深色切换；颜色/字体功能在左侧原生属性面板里
+  （选中元素或用绘图/文字工具时出现）
+- 原生描边区颜色控件：描边/填充切换、自定义色盘（原生 color input）、
   HEX 输入校验、多色阶色板、最近使用颜色（localStorage）
-- 顶栏「字体」面板：字体列表（置顶/收藏、隐藏内置字体、上下移排序，
-  偏好存 localStorage）、字号 S/M/L/XL + 数字输入（8–200px）、
-  上传自定义字体（ttf/otf/woff/woff2，存 IndexedDB，刷新还在，可删除）
+- 原生字体区字体控件：字体列表（置顶/收藏、隐藏内置字体、上下移排序，
+  偏好存 localStorage）、上传自定义字体
+  （ttf/otf/woff/woff2，存 IndexedDB，刷新还在，可删除）
+- 原生「字体大小」区：S/M/L/XL 旁有数字输入（8–200px），与高亮同步
 
 上传字体导出限制：PNG 导出走画布渲染，能带上上传字体；SVG 导出只引用
 字体名、不内嵌字体文件，换台没装该字体的机器打开会回退默认字体。
@@ -28,14 +31,19 @@
 
 实现方式（源码层，不是 CSS 遮盖）：
 
-1. `scripts/patch-font-names.py`（npm postinstall 自动跑）：改
+1. `scripts/patch-native-panel.py`（npm postinstall 自动跑）：改包内
+   `changeStrokeColor` / `changeFontFamily` / `changeFontSize` 三个
+   PanelComponent 的渲染树，分别注入 `data-board-slot="color|font|size"`
+   锚点；应用层用 React Portal 把颜色/字体/字号控件渲染进原生左侧面板。
+   补丁幂等，预期代码出现次数不对会报错。
+2. `scripts/patch-font-names.py`（npm postinstall 自动跑）：改
    `@excalidraw/excalidraw` 包内字体注册表——`Excalifont:5` 改名为
    `"JetBrains Mono + Maple Mono CN":5`（id 不变，旧场景兼容）、
    中文回退家族 `Xiaolai` 改名 `Maple Mono CN` 并更新 metrics、
    font 字符串加引号（新名含 `+`）、选择器显示名去引号、
    `ea()` 注入 `window.__boardCustomFonts` 查询支持上传字体。
    补丁幂等，找不到预期代码会报错，避免包升级后静默失效。
-2. `scripts/build-fonts.py`：把包内字体拷到
+3. `scripts/build-fonts.py`：把包内字体拷到
    `public/excalidraw-assets-v2/fonts/` 自托管（v2 路径防浏览器旧缓存），
    按每个分片的 unicode-range 子集化替换文件内容：
    Excalifont 7 个分片 → JetBrains Mono，Xiaolai 209 个分片 → Maple Mono CN。
@@ -52,7 +60,7 @@ Maple Mono 为 OFL-1.1（发布包内 LICENSE.txt）。
 ## 本地运行
 
 ```bash
-npm install            # postinstall 自动打字体真名补丁
+npm install            # postinstall 自动打字体真名与原生面板锚点补丁
 pip install fonttools brotli
 python3 scripts/build-fonts.py # 生成自托管字体分片（首次下载 Maple 发布包）
 npm run dev
