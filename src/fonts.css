@@ -168,31 +168,54 @@ html[data-theme="dark"] .topbar {
 .uploaded-font-delete:hover { opacity: 1; background: rgba(127,127,127,.2); }
 .uploaded-font-delete svg { width: 11px; height: 11px; }
 
-/* 字号数字输入：与原生 S/M/L/XL 等高，px 内嵌 */
-.size-controls { margin-top: 6px; }
-.size-field {
+/* 字号数字输入：紧凑小框，与原生 S/M/L/XL 同高 36px，px 内嵌右侧。
+   选择器加 .excalidraw 前缀提高优先级，避免包内 input 通用样式把框撑宽 */
+.excalidraw .size-controls { margin-top: 6px; }
+.excalidraw .size-field {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
+  width: 72px;
   height: 36px;
-  padding: 0 8px 0 2px;
+  padding: 0 8px;
   border: 1px solid var(--default-border-color, #d6d6e0);
   border-radius: var(--border-radius-md, 6px);
-  background: var(--ExcTextField--background, transparent);
+  background: var(--color-surface-mid, transparent);
+  cursor: text;
 }
-.size-field:focus-within { border-color: var(--color-primary, #6965db); }
-.size-input {
-  width: 44px;
-  padding: 0 2px 0 6px;
-  border: none;
-  outline: none;
-  background: none;
+.excalidraw .size-field:hover { background: var(--color-surface-high, transparent); }
+.excalidraw .size-field:focus-within {
+  border-color: var(--color-primary, #6965db);
+  box-shadow: 0 0 0 1px var(--color-primary, #6965db);
+  background: var(--color-surface-lowest, transparent);
+}
+.excalidraw .size-input {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: none !important;
   color: inherit;
   font: inherit;
   font-size: 13.5px;
+  line-height: 1;
   text-align: right;
   -moz-appearance: textfield;
   appearance: textfield;
 }
-.size-input::-webkit-outer-spin-button,
-.size-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.size-unit { font-size: 12px; opacity: .55; }
+.excalidraw .size-input::-webkit-outer-spin-button,
+.excalidraw .size-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.excalidraw .size-unit {
+  flex: none;
+  margin-left: 3px;
+  font-size: 11.5px;
+  line-height: 1;
+  opacity: .55;
+  user-select: none;
+}
