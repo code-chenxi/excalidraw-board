@@ -10,10 +10,8 @@
 - 场景自动保存到浏览器 localStorage，刷新不丢
 - 导出用画板自带菜单（左上角）：PNG、SVG、`.excalidraw` 源文件，也可导入
   `.excalidraw` 继续编辑；导出 PNG 可选嵌场景数据，拖回画板能再改
-- 标题栏只留深色切换；颜色/字体功能在左侧原生属性面板里
-  （选中元素或用绘图/文字工具时出现）
-- 原生描边区颜色控件：描边/填充切换、自定义色盘（原生 color input）、
-  HEX 输入校验、多色阶色板、最近使用颜色（localStorage）
+- 标题栏只留深色切换；字体功能在左侧原生属性面板里
+  （选中元素或用绘图/文字工具时出现）；颜色用原生面板（自带十六进制值）
 - 原生字体区字体控件：字体列表（置顶/收藏、隐藏内置字体、上下移排序，
   偏好存 localStorage）、上传自定义字体
   （ttf/otf/woff/woff2，存 IndexedDB，刷新还在，可删除）
@@ -32,9 +30,10 @@
 实现方式（源码层，不是 CSS 遮盖）：
 
 1. `scripts/patch-native-panel.py`（npm postinstall 自动跑）：改包内
-   `changeStrokeColor` / `changeFontFamily` / `changeFontSize` 三个
-   PanelComponent 的渲染树，分别注入 `data-board-slot="color|font|size"`
-   锚点；应用层用 React Portal 把颜色/字体/字号控件渲染进原生左侧面板。
+   `changeFontFamily` / `changeFontSize` 两个
+   PanelComponent 的渲染树，分别注入 `data-board-slot="font|size"`
+   锚点；应用层用 React Portal 把字体/字号控件渲染进原生左侧面板。
+   颜色不注入锚点，保持原生描边区原样。
    补丁幂等，预期代码出现次数不对会报错。
 2. `scripts/patch-font-names.py`（npm postinstall 自动跑）：改
    `@excalidraw/excalidraw` 包内字体注册表——`Excalifont:5` 改名为

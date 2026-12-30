@@ -13,13 +13,12 @@ import "./fonts.css";
 window.EXCALIDRAW_ASSET_PATH = `${import.meta.env.BASE_URL}excalidraw-assets-v2/`;
 // 上传字体 id -> FontFace family，包内 ea() 补丁会查这张表
 window.__boardCustomFonts = window.__boardCustomFonts || {};
-// 颜色/字体/字号控件渲染进原生左侧面板：锚点由
+// 字体/字号控件渲染进原生左侧面板：锚点由
 // scripts/patch-native-panel.py 注入包内 PanelComponent 渲染树，
-// 应用层用 React Portal 把控件挂进锚点（标题栏不再放颜色/字体）。
+// 应用层用 React Portal 把控件挂进锚点。颜色用原生面板，不再自定义。
 
 const STORAGE_KEY = "excalidraw-board-scene";
 const THEME_KEY = "excalidraw-board-theme";
-const RECENT_COLORS_KEY = "excalidraw-board-recent-colors";
 const FONT_PREFS_KEY = "excalidraw-board-font-prefs";
 
 const BUILTIN_FONTS = [
@@ -128,20 +127,29 @@ function measureTextElement(el) {
   return { ...el, width, height: lines.length * el.fontSize * 1.25, lineHeight: 1.25 };
 }
 
+
+const Icon = ({ d, fill }) => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"}
+    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+    aria-hidden="true"><path d={d} /></svg>
+);
+const ICONS = {
+  star: "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z",
+  up: "M6 15l6-6 6 6",
+  down: "M6 9l6 6 6-6",
+  eye: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  eyeOff: "M3 3l18 18 M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-2.9 3.3M6.6 6.9A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.8",
+  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6",
+  upload: "M12 16V4 M6 10l6-6 6 6 M4 20h16",
+};
+
 export default function App() {
   const [theme, setTheme] = useState(
     () =>
       localStorage.getItem(THEME_KEY) ||
       (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
   );
-  const [slots, setSlots] = useState({}); // 原生面板锚点 {color,font,size}
-  const [colorTarget, setColorTarget] = useState("stroke");
-  const [recentColors, setRecentColors] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(RECENT_COLORS_KEY)) || []; }
-    catch { return []; }
-  });
-  const [hexInput, setHexInput] = useState("#e03131");
-  const [hexError, setHexError] = useState("");
+  const [slots, setSlots] = useState({}); // 原生面板锚点 {font,size}
   const [customFonts, setCustomFonts] = useState([]);
   const [fontPrefs, setFontPrefs] = useState(() => {
     try {
@@ -172,7 +180,7 @@ export default function App() {
         next[el.dataset.boardSlot] = el;
       });
       setSlots((prev) => {
-        const keys = ["color", "font", "size"];
+        const keys = ["font", "size"];
         return keys.every((k) => prev[k] === next[k]) ? prev : next;
       });
     };
@@ -229,42 +237,6 @@ export default function App() {
     const st = apiRef.current?.getAppState();
     return new Set(Object.keys(st?.selectedElementIds || {}).filter(
       (id) => st.selectedElementIds[id]));
-  };
-
-  const applyColor = (color) => {
-    const api = apiRef.current;
-    if (!api) return;
-    const ids = selectedIds();
-    const key = colorTarget === "stroke" ? "strokeColor" : "backgroundColor";
-    const elements = api.getSceneElements().map((el) =>
-      ids.has(el.id) ? { ...el, [key]: color, version: el.version + 1 } : el);
-    api.updateScene({
-      elements,
-      appState: colorTarget === "stroke"
-        ? { currentItemStrokeColor: color }
-        : { currentItemBackgroundColor: color },
-    });
-    if (/^#[0-9a-f]{6}$/i.test(color)) {
-      const next = [color.toLowerCase(),
-        ...recentColors.filter((c) => c !== color.toLowerCase())].slice(0, 16);
-      setRecentColors(next);
-      localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(next));
-      setHexInput(color.toLowerCase());
-    }
-  };
-
-  const applyHex = () => {
-    let v = hexInput.trim();
-    if (/^[0-9a-f]{6}$/i.test(v)) v = `#${v}`;
-    if (/^#[0-9a-f]{3}$/i.test(v)) {
-      v = `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`;
-    }
-    if (!/^#[0-9a-f]{6}$/i.test(v)) {
-      setHexError("HEX 格式不对，如 #e03131");
-      return;
-    }
-    setHexError("");
-    applyColor(v.toLowerCase());
   };
 
   const applyFont = (id) => {
@@ -353,106 +325,75 @@ export default function App() {
 
   const stopKeys = (e) => e.stopPropagation();
 
-  const colorControls = (
-    <div className="native-controls color-controls">
-      <div className="panel-row">
-        <button className={colorTarget === "stroke" ? "chip active" : "chip"}
-          onClick={() => setColorTarget("stroke")}>描边</button>
-        <button className={colorTarget === "fill" ? "chip active" : "chip"}
-          onClick={() => setColorTarget("fill")}>填充</button>
-        {colorTarget === "fill" && (
-          <button className="chip" onClick={() => applyColor("transparent")}>透明</button>
-        )}
-      </div>
-      <div className="panel-row">
-        <label className="chip color-input-label">
-          色盘
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(hexInput) ? hexInput : "#e03131"}
-            onChange={(e) => applyColor(e.target.value)} />
-        </label>
-        <input className="hex-input" value={hexInput} placeholder="#e03131"
-          aria-label="HEX 颜色"
-          onChange={(e) => setHexInput(e.target.value)}
-          onKeyDown={(e) => { stopKeys(e); if (e.key === "Enter") applyHex(); }} />
-        <button className="chip" onClick={applyHex}>应用</button>
-        {hexError && <span className="panel-error">{hexError}</span>}
-      </div>
-      <div className="swatch-grid">
-        {PALETTE.flat().map((c) => (
-          <button key={c} className="swatch" title={c} aria-label={c}
-            style={{ background: c }} onClick={() => applyColor(c)} />
-        ))}
-      </div>
-      {recentColors.length > 0 && (
-        <>
-          <div className="panel-label">最近使用</div>
-          <div className="swatch-grid">
-            {recentColors.map((c) => (
-              <button key={c} className="swatch" title={c} aria-label={c}
-                style={{ background: c }} onClick={() => applyColor(c)} />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-
   const fontControls = (
     <div className="native-controls font-controls">
-      <div className="panel-row">
-        <label className="chip upload-label">
-          上传字体
+      <div className="font-toolbar">
+        <label className="font-upload" title="上传 ttf / otf / woff / woff2，存浏览器，刷新还在；导出 PNG 能带上，SVG 只引用字体名">
+          <Icon d={ICONS.upload} /> 上传字体
           <input type="file" accept=".ttf,.otf,.woff,.woff2" hidden
             onChange={onUploadFont} />
         </label>
-        <label className="panel-label">
-          <input type="checkbox" checked={showHidden}
-            onChange={(e) => setShowHidden(e.target.checked)} /> 显示已隐藏
-        </label>
+        <button type="button"
+          className={showHidden ? "font-show-hidden active" : "font-show-hidden"}
+          aria-pressed={showHidden}
+          onClick={() => setShowHidden(!showHidden)}>
+          已隐藏
+        </button>
       </div>
       <div className="font-list">
-        {visibleFonts.map((f) => (
-          <div key={f.id}
-            className={currentFontId === f.id ? "font-row active" : "font-row"}>
-            <button className="font-name" title={f.name}
-              style={f.custom ? { fontFamily: `"${f.family}", sans-serif` } : undefined}
-              onClick={() => applyFont(f.id)}>
-              {f.name}
-            </button>
-            <span className="font-actions">
-              <button className="mini" title="置顶/收藏" onClick={() => togglePin(f.id)}>
-                {fontPrefs.pinned.includes(f.id) ? "★" : "☆"}
+        {visibleFonts.map((f) => {
+          const pinned = fontPrefs.pinned.includes(f.id);
+          const hidden = fontPrefs.hidden.includes(f.id);
+          return (
+            <div key={f.id}
+              className={"font-row" + (currentFontId === f.id ? " active" : "") + (hidden ? " is-hidden" : "")}>
+              <button type="button" className="font-name" title={f.name}
+                style={{ fontFamily: f.custom ? `"${f.family}", sans-serif` : FONT_CSS[f.id] }}
+                onClick={() => applyFont(f.id)}>
+                {f.name}
               </button>
-              <button className="mini" title="上移" onClick={() => moveFont(f.id, -1)}>↑</button>
-              <button className="mini" title="下移" onClick={() => moveFont(f.id, 1)}>↓</button>
-              {f.builtin && f.id !== 5 && (
-                <button className="mini" title="隐藏/显示" onClick={() => toggleHidden(f.id)}>
-                  {fontPrefs.hidden.includes(f.id) ? "显示" : "隐藏"}
+              <span className="font-actions">
+                <button type="button" className={pinned ? "icon-btn pinned" : "icon-btn"}
+                  title={pinned ? "取消置顶" : "置顶"} aria-label={pinned ? "取消置顶" : "置顶"}
+                  onClick={() => togglePin(f.id)}>
+                  <Icon d={ICONS.star} fill={pinned} />
                 </button>
-              )}
-              {f.custom && (
-                <button className="mini" title="删除上传字体"
-                  onClick={() => deleteCustomFont(f)}>删除</button>
-              )}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="panel-note">
-        上传字体存浏览器 IndexedDB，刷新还在；导出 PNG 能带上，SVG 只引用字体名不内嵌文件。
+                <button type="button" className="icon-btn" title="上移" aria-label="上移"
+                  onClick={() => moveFont(f.id, -1)}><Icon d={ICONS.up} /></button>
+                <button type="button" className="icon-btn" title="下移" aria-label="下移"
+                  onClick={() => moveFont(f.id, 1)}><Icon d={ICONS.down} /></button>
+                {f.builtin && f.id !== 5 && (
+                  <button type="button" className="icon-btn"
+                    title={hidden ? "显示" : "隐藏"} aria-label={hidden ? "显示" : "隐藏"}
+                    onClick={() => toggleHidden(f.id)}>
+                    <Icon d={hidden ? ICONS.eyeOff : ICONS.eye} />
+                  </button>
+                )}
+                {f.custom && (
+                  <button type="button" className="icon-btn" title="删除上传字体"
+                    aria-label="删除上传字体" onClick={() => deleteCustomFont(f)}>
+                    <Icon d={ICONS.trash} />
+                  </button>
+                )}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 
   const sizeControls = (
     <div className="native-controls size-controls">
-      <input className="size-input" type="number" min="8" max="200"
-        aria-label="字号数字输入"
-        value={sizeInput}
-        onChange={(e) => setSizeInput(e.target.value)}
-        onKeyDown={(e) => { stopKeys(e); if (e.key === "Enter") applySize(Number(sizeInput)); }}
-        onBlur={() => applySize(Number(sizeInput))} />
-      <span>px</span>
+      <label className="size-field">
+        <input className="size-input" type="number" min="8" max="200"
+          aria-label="字号数字输入"
+          value={sizeInput}
+          onChange={(e) => setSizeInput(e.target.value)}
+          onKeyDown={(e) => { stopKeys(e); if (e.key === "Enter") applySize(Number(sizeInput)); }}
+          onBlur={() => applySize(Number(sizeInput))} />
+        <span className="size-unit">px</span>
+      </label>
     </div>
   );
 
@@ -477,7 +418,6 @@ export default function App() {
         />
       </main>
 
-      {slots.color && createPortal(colorControls, slots.color)}
       {slots.font && createPortal(fontControls, slots.font)}
       {slots.size && createPortal(sizeControls, slots.size)}
     </div>
