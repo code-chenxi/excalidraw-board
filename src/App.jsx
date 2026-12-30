@@ -291,6 +291,11 @@ export default function App() {
 
   const sizeControls = (
     <div className="native-controls size-controls">
+      <input className="size-slider" type="range" min="8" max="200" step="1"
+        aria-label="字号滑杆"
+        value={Math.min(200, Math.max(8, fontSize))}
+        style={{ "--size-fill": `${((Math.min(200, Math.max(8, fontSize)) - 8) / 192) * 100}%` }}
+        onChange={(e) => applySize(Number(e.target.value))} />
       <label className="size-field">
         <input className="size-input" type="number" min="8" max="200"
           aria-label="字号数字输入"
