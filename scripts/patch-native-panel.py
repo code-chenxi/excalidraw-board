@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """构建期补丁：给包内原生左侧面板的 PanelComponent 注入挂载锚点。
 
-颜色/字体/字号数字输入不再放应用标题栏，而是进 Excalidraw 原生
+字体/字号数字输入进 Excalidraw 原生
 左侧属性面板。包不暴露面板扩展点，本补丁在 npm ci 后（postinstall）
-改 dist/prod/index.js 里三个 PanelComponent 的渲染树：
-  1. changeStrokeColor（描边区）末尾加 data-board-slot="color"
-  2. changeFontFamily（字体区）末尾加 data-board-slot="font"
-  3. changeFontSize（字体大小区，S/M/L/XL 旁）加 data-board-slot="size"
+改 dist/prod/index.js 里两个 PanelComponent 的渲染树：
+  1. changeFontFamily（字体区）末尾加 data-board-slot="font"
+  2. changeFontSize（字体大小区，S/M/L/XL 旁）加 data-board-slot="size"
+颜色用原生面板（含十六进制值），不注入锚点、不自定义。
 应用层用 React Portal 把真实控件渲染进这些锚点（不是 DOM 遮盖：
 锚点是原生组件渲染树的一部分，随面板挂载/卸载）。
 幂等：锚点已存在则跳过；预期代码找不到或锚点数量不对直接报错，
@@ -27,13 +27,6 @@ def anchor(slot):
 
 # (旧代码, 新代码, 锚点名)；旧代码在 index.js 中必须恰好出现一次
 REPLACEMENTS = [
-    (
-        'onChange:n=>t({currentItemStrokeColor:n}),elements:e,appState:o,'
-        'updateData:t})]})}),H2=',
-        'onChange:n=>t({currentItemStrokeColor:n}),elements:e,appState:o,'
-        'updateData:t}),' + anchor("color") + ']})}),H2=',
-        "color",
-    ),
     (
         'onChange:n=>t(n)})]})}),Up=D({name:"decreaseFontSize"',
         'onChange:n=>t(n)}),' + anchor("size") + ']})}),'
@@ -68,7 +61,7 @@ def main():
     if s != orig:
         open(INDEX, "w", encoding="utf-8").write(s)
         print("已补丁 index.js（原生面板锚点）")
-    # 校验：三个锚点各恰好一个，且不在其他 chunk 重复
+    # 校验：两个锚点各恰好一个，且不在其他 chunk 重复
     joined = "".join(
         open(js, encoding="utf-8").read()
         for js in glob.glob(os.path.join(DIST, "*.js")))
@@ -76,7 +69,7 @@ def main():
         count = joined.count(f'"data-board-slot":"{slot}"')
         if count != 1:
             sys.exit(f"原生面板补丁校验失败：{slot} 锚点数量 {count}（应为 1）")
-    print("原生面板锚点补丁完成（color/font/size 各 1 个）")
+    print("原生面板锚点补丁完成（font/size 各 1 个）")
 
 
 if __name__ == "__main__":
