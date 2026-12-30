@@ -19,14 +19,6 @@ window.__boardCustomFonts = window.__boardCustomFonts || {};
 
 const STORAGE_KEY = "excalidraw-board-scene";
 const THEME_KEY = "excalidraw-board-theme";
-const FONT_PREFS_KEY = "excalidraw-board-font-prefs";
-
-const BUILTIN_FONTS = [
-  { id: 5, name: "JetBrains Mono + Maple Mono CN", builtin: true },
-  { id: 6, name: "Nunito", builtin: true },
-  { id: 8, name: "Comic Shanns", builtin: true },
-  { id: 7, name: "Lilita One", builtin: true },
-];
 
 function loadInitialData() {
   try {
@@ -95,22 +87,6 @@ async function idbDelete(id) {
   });
 }
 
-function hslToHex(h, s, l) {
-  s /= 100; l /= 100;
-  const k = (n) => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  const to = (x) => Math.round(255 * x).toString(16).padStart(2, "0");
-  return `#${to(f(0))}${to(f(8))}${to(f(4))}`;
-}
-const PALETTE = [
-  ...[85, 70, 55, 40, 25].map((l) =>
-    [0, 15, 30, 45, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((h) =>
-      hslToHex(h, 75, l))),
-  ["#ffffff", "#e9ecef", "#ced4da", "#adb5bd", "#868e96", "#495057", "#343a40", "#212529", "#000000"],
-];
-
-
 const FONT_CSS = {
   5: '"JetBrains Mono + Maple Mono CN", "Maple Mono CN"',
   6: "Nunito",
@@ -134,11 +110,6 @@ const Icon = ({ d, fill }) => (
     aria-hidden="true"><path d={d} /></svg>
 );
 const ICONS = {
-  star: "M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z",
-  up: "M6 15l6-6 6 6",
-  down: "M6 9l6 6 6-6",
-  eye: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  eyeOff: "M3 3l18 18 M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-2.9 3.3M6.6 6.9A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.8",
   trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6",
   upload: "M12 16V4 M6 10l6-6 6 6 M4 20h16",
 };
@@ -151,12 +122,6 @@ export default function App() {
   );
   const [slots, setSlots] = useState({}); // 原生面板锚点 {font,size}
   const [customFonts, setCustomFonts] = useState([]);
-  const [fontPrefs, setFontPrefs] = useState(() => {
-    try {
-      return { pinned: [], hidden: [], order: [], ...JSON.parse(localStorage.getItem(FONT_PREFS_KEY)) };
-    } catch { return { pinned: [], hidden: [], order: [] }; }
-  });
-  const [showHidden, setShowHidden] = useState(false);
   const [currentFontId, setCurrentFontId] = useState(5);
   const [fontSize, setFontSize] = useState(20);
   const [sizeInput, setSizeInput] = useState("20");
@@ -168,9 +133,6 @@ export default function App() {
     localStorage.setItem(THEME_KEY, theme);
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  useEffect(() => {
-    localStorage.setItem(FONT_PREFS_KEY, JSON.stringify(fontPrefs));
-  }, [fontPrefs]);
 
   // 原生左侧面板随选中元素/工具挂载卸载，锚点出现/消失时同步 Portal 目标
   useEffect(() => {
@@ -192,11 +154,16 @@ export default function App() {
 
   const registerFont = async (rec) => {
     const buf = await rec.blob.arrayBuffer();
-    const face = new FontFace(rec.family, buf);
+    // FontFace family 用显示名：原生选择器显示名取 fontFace.family
+    const family = rec.name.replace(/["\\]/g, "").trim() || `BoardCustom${rec.id}`;
+    const face = new FontFace(family, buf);
     await face.load();
     document.fonts.add(face);
     faceRefs.current.set(rec.id, face);
-    window.__boardCustomFonts[rec.id] = rec.family;
+    window.__boardCustomFonts[rec.id] = family;
+    // 写进包内字体注册表，出现在原生选择器 Available fonts
+    window.__boardRegisterCustomFont?.(rec.id, face);
+    return family;
   };
 
   useEffect(() => {
@@ -206,7 +173,7 @@ export default function App() {
         for (const rec of recs) {
           try { await registerFont(rec); } catch { /* 坏字体跳过 */ }
         }
-        setCustomFonts(recs.map(({ id, name, family }) => ({ id, name, family, custom: true })));
+        setCustomFonts(recs.map(({ id, name }) => ({ id, name })));
       } catch { /* IndexedDB 不可用时静默 */ }
     })();
   }, []);
@@ -273,7 +240,7 @@ export default function App() {
     }
     const id = 1000 + Math.floor(Math.random() * 900000);
     const name = file.name.replace(/\.(ttf|otf|woff|woff2)$/i, "");
-    const rec = { id, name, family: `BoardCustom${id}`, blob: file };
+    const rec = { id, name, blob: file };
     try {
       await registerFont(rec);
     } catch {
@@ -281,7 +248,7 @@ export default function App() {
       return;
     }
     await idbPut(rec);
-    setCustomFonts((prev) => [...prev, { id, name, family: rec.family, custom: true }]);
+    setCustomFonts((prev) => [...prev, { id, name }]);
     applyFont(id);
   };
 
@@ -290,96 +257,35 @@ export default function App() {
     const face = faceRefs.current.get(font.id);
     if (face) document.fonts.delete(face);
     delete window.__boardCustomFonts[font.id];
+    window.__boardUnregisterCustomFont?.(font.id);
     setCustomFonts((prev) => prev.filter((f) => f.id !== font.id));
     if (currentFontId === font.id) applyFont(5);
   };
 
-  const allFonts = [...BUILTIN_FONTS, ...customFonts];
-  const orderedFonts = [...allFonts].sort((a, b) => {
-    const pa = fontPrefs.pinned.includes(a.id) ? 0 : 1;
-    const pb = fontPrefs.pinned.includes(b.id) ? 0 : 1;
-    if (pa !== pb) return pa - pb;
-    const oa = fontPrefs.order.indexOf(a.id);
-    const ob = fontPrefs.order.indexOf(b.id);
-    return (oa === -1 ? 999 : oa) - (ob === -1 ? 999 : ob);
-  });
-  const visibleFonts = orderedFonts.filter(
-    (f) => showHidden || !fontPrefs.hidden.includes(f.id));
-
-  const togglePin = (id) => setFontPrefs((p) => ({
-    ...p,
-    pinned: p.pinned.includes(id) ? p.pinned.filter((x) => x !== id) : [...p.pinned, id],
-  }));
-  const toggleHidden = (id) => setFontPrefs((p) => ({
-    ...p,
-    hidden: p.hidden.includes(id) ? p.hidden.filter((x) => x !== id) : [...p.hidden, id],
-  }));
-  const moveFont = (id, dir) => {
-    const ids = orderedFonts.map((f) => f.id);
-    const i = ids.indexOf(id);
-    const j = i + dir;
-    if (j < 0 || j >= ids.length) return;
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    setFontPrefs((p) => ({ ...p, order: ids }));
-  };
-
   const stopKeys = (e) => e.stopPropagation();
 
+  // 选字体只用原生选择器；左侧只留紧凑上传入口 + 已上传字体删除小字
   const fontControls = (
     <div className="native-controls font-controls">
-      <div className="font-toolbar">
-        <label className="font-upload" title="上传 ttf / otf / woff / woff2，存浏览器，刷新还在；导出 PNG 能带上，SVG 只引用字体名">
-          <Icon d={ICONS.upload} /> 上传字体
-          <input type="file" accept=".ttf,.otf,.woff,.woff2" hidden
-            onChange={onUploadFont} />
-        </label>
-        <button type="button"
-          className={showHidden ? "font-show-hidden active" : "font-show-hidden"}
-          aria-pressed={showHidden}
-          onClick={() => setShowHidden(!showHidden)}>
-          已隐藏
-        </button>
-      </div>
-      <div className="font-list">
-        {visibleFonts.map((f) => {
-          const pinned = fontPrefs.pinned.includes(f.id);
-          const hidden = fontPrefs.hidden.includes(f.id);
-          return (
-            <div key={f.id}
-              className={"font-row" + (currentFontId === f.id ? " active" : "") + (hidden ? " is-hidden" : "")}>
-              <button type="button" className="font-name" title={f.name}
-                style={{ fontFamily: f.custom ? `"${f.family}", sans-serif` : FONT_CSS[f.id] }}
-                onClick={() => applyFont(f.id)}>
-                {f.name}
+      <label className="font-upload" title="上传 ttf / otf / woff / woff2，存浏览器刷新还在；上传后在原生字体选择器里选；导出 PNG 能带上，SVG 只引用字体名">
+        <Icon d={ICONS.upload} /> 上传字体
+        <input type="file" accept=".ttf,.otf,.woff,.woff2" hidden
+          onChange={onUploadFont} />
+      </label>
+      {customFonts.length > 0 && (
+        <div className="uploaded-fonts">
+          {customFonts.map((f) => (
+            <span key={f.id} className="uploaded-font" title={f.name}>
+              <span className="uploaded-font-name">{f.name}</span>
+              <button type="button" className="uploaded-font-delete"
+                title={`删除上传字体 ${f.name}`} aria-label={`删除上传字体 ${f.name}`}
+                onClick={() => deleteCustomFont(f)}>
+                <Icon d={ICONS.trash} />
               </button>
-              <span className="font-actions">
-                <button type="button" className={pinned ? "icon-btn pinned" : "icon-btn"}
-                  title={pinned ? "取消置顶" : "置顶"} aria-label={pinned ? "取消置顶" : "置顶"}
-                  onClick={() => togglePin(f.id)}>
-                  <Icon d={ICONS.star} fill={pinned} />
-                </button>
-                <button type="button" className="icon-btn" title="上移" aria-label="上移"
-                  onClick={() => moveFont(f.id, -1)}><Icon d={ICONS.up} /></button>
-                <button type="button" className="icon-btn" title="下移" aria-label="下移"
-                  onClick={() => moveFont(f.id, 1)}><Icon d={ICONS.down} /></button>
-                {f.builtin && f.id !== 5 && (
-                  <button type="button" className="icon-btn"
-                    title={hidden ? "显示" : "隐藏"} aria-label={hidden ? "显示" : "隐藏"}
-                    onClick={() => toggleHidden(f.id)}>
-                    <Icon d={hidden ? ICONS.eyeOff : ICONS.eye} />
-                  </button>
-                )}
-                {f.custom && (
-                  <button type="button" className="icon-btn" title="删除上传字体"
-                    aria-label="删除上传字体" onClick={() => deleteCustomFont(f)}>
-                    <Icon d={ICONS.trash} />
-                  </button>
-                )}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 
