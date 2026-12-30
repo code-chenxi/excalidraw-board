@@ -31,19 +31,19 @@ REPLACEMENTS = [
         'onChange:n=>t({currentItemStrokeColor:n}),elements:e,appState:o,'
         'updateData:t})]})}),H2=',
         'onChange:n=>t({currentItemStrokeColor:n}),elements:e,appState:o,'
-        f'updateData:t}}),{anchor("color")}]}})}}),H2=',
+        'updateData:t}),' + anchor("color") + ']})}),H2=',
         "color",
     ),
     (
         'onChange:n=>t(n)})]})}),Up=D({name:"decreaseFontSize"',
-        f'onChange:n=>t(n)}}),{anchor("size")}]}})}}),'
+        'onChange:n=>t(n)}),' + anchor("size") + ']})}),'
         'Up=D({name:"decreaseFontSize"',
         "size",
     ),
     (
         's.current?r({...a,...d}):l(d),n.current.clear()}}})]})}}),$2=',
         's.current?r({...a,...d}):l(d),n.current.clear()}}}),'
-        f'{anchor("font")}]}})}}),$2=',
+        + anchor("font") + ']})}}),$2=',
         "font",
     ),
 ]
