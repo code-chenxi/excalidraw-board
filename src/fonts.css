@@ -112,14 +112,7 @@ html[data-theme="dark"] .topbar {
   font-size: 13px;
 }
 
-/* 字体区 */
-.font-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 6px;
-}
+/* 字体区：选字体用原生选择器，左侧只留上传入口 + 已上传删除小字 */
 .font-upload {
   display: inline-flex;
   align-items: center;
@@ -135,96 +128,45 @@ html[data-theme="dark"] .topbar {
   user-select: none;
 }
 .font-upload:hover { background: var(--button-hover-bg, rgba(0,0,0,.05)); }
-.font-show-hidden {
-  font: inherit;
-  font-size: 12px;
-  height: 28px;
-  padding: 0 6px;
+.uploaded-fonts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.uploaded-font {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 2px 0 8px;
+  border-radius: 11px;
+  background: var(--button-hover-bg, rgba(0,0,0,.05));
+  font-size: 11.5px;
+  opacity: .85;
+}
+.uploaded-font-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uploaded-font-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
   border: none;
-  border-radius: var(--border-radius-md, 6px);
+  border-radius: 50%;
   background: none;
   color: inherit;
   opacity: .55;
   cursor: pointer;
 }
-.font-show-hidden:hover { background: var(--button-hover-bg, rgba(0,0,0,.05)); }
-.font-show-hidden.active {
-  background: var(--color-surface-primary-container, #e0dfff);
-  color: var(--color-on-primary-container, #403e6a);
-}
-.font-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 34vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.font-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 32px;
-  padding: 0 4px 0 8px;
-  border-radius: var(--border-radius-md, 6px);
-}
-.font-row:hover { background: var(--button-hover-bg, rgba(0,0,0,.05)); }
-.font-row.active { background: var(--color-surface-primary-container, #e0dfff); }
-.font-row.is-hidden { opacity: .5; }
-.font-name {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font-size: 13.5px;
-  line-height: 32px;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-.font-actions {
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  padding-left: 10px;
-  border-radius: 5px;
-  background: linear-gradient(to right, transparent, var(--island-bg-color, #fff) 12px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .12s ease;
-}
-.font-row.active .font-actions {
-  background: linear-gradient(to right, transparent, var(--color-surface-primary-container, #e0dfff) 12px);
-}
-.font-row:hover .font-actions,
-.font-row:focus-within .font-actions { opacity: 1; pointer-events: auto; }
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 5px;
-  background: none;
-  color: inherit;
-  opacity: .6;
-  cursor: pointer;
-}
-.icon-btn:hover {
-  background: rgba(127,127,127,.2);
-  opacity: 1;
-}
-.icon-btn.pinned { color: var(--color-primary, #6965db); }
+.uploaded-font-delete:hover { opacity: 1; background: rgba(127,127,127,.2); }
+.uploaded-font-delete svg { width: 11px; height: 11px; }
 
 /* 字号数字输入：与原生 S/M/L/XL 等高，px 内嵌 */
 .size-controls { margin-top: 6px; }

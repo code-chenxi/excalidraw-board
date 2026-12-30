@@ -12,9 +12,10 @@
   `.excalidraw` 继续编辑；导出 PNG 可选嵌场景数据，拖回画板能再改
 - 标题栏只留深色切换；字体功能在左侧原生属性面板里
   （选中元素或用绘图/文字工具时出现）；颜色用原生面板（自带十六进制值）
-- 原生字体区字体控件：字体列表（置顶/收藏、隐藏内置字体、上下移排序，
-  偏好存 localStorage）、上传自定义字体
-  （ttf/otf/woff/woff2，存 IndexedDB，刷新还在，可删除）
+- 选字体只用原生字体选择器（左侧不重复列字体）；原生字体区只留紧凑
+  「上传字体」入口：上传 ttf/otf/woff/woff2 后字体出现在原生选择器
+  Available fonts 里可选，存 IndexedDB 刷新还在，
+  删除入口是上传区下方已上传字体小标签的删除按钮
 - 原生「字体大小」区：S/M/L/XL 旁有数字输入（8–200px），与高亮同步
 
 上传字体导出限制：PNG 导出走画布渲染，能带上上传字体；SVG 导出只引用
@@ -40,7 +41,9 @@
    `"JetBrains Mono + Maple Mono CN":5`（id 不变，旧场景兼容）、
    中文回退家族 `Xiaolai` 改名 `Maple Mono CN` 并更新 metrics、
    font 字符串加引号（新名含 `+`）、选择器显示名去引号、
-   `ea()` 注入 `window.__boardCustomFonts` 查询支持上传字体。
+   `ea()` 注入 `window.__boardCustomFonts` 查询支持上传字体，并暴露
+   `__boardRegisterCustomFont` / `__boardUnregisterCustomFont`
+   把上传字体写进包内字体注册表，原生选择器直接读这张表。
    补丁幂等，找不到预期代码会报错，避免包升级后静默失效。
 3. `scripts/build-fonts.py`：把包内字体拷到
    `public/excalidraw-assets-v2/fonts/` 自托管（v2 路径防浏览器旧缓存），
