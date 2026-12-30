@@ -1,4 +1,4 @@
-/* 两套字体分开：拉丁字符 JetBrains Mono，汉字 Noto Sans SC（fontsource 分片自托管） */
+/* 两套字体分开：拉丁字符 JetBrains Mono，汉字 Maple Mono CN */
 @font-face {
   font-family: "JetBrains Mono";
   src: url("./assets/fonts/jetbrains-mono-400.woff2") format("woff2");
@@ -21,7 +21,7 @@
 }
 
 :root {
-  --board-font: "JetBrains Mono", "Noto Sans SC", system-ui, sans-serif;
+  --board-font: "JetBrains Mono", "Maple Mono CN", system-ui, sans-serif;
 }
 
 * {
@@ -83,5 +83,68 @@ html[data-theme="dark"] .topbar {
 
 /* Excalidraw 界面字体也换成这两套 */
 .excalidraw {
-  --ui-font: "JetBrains Mono", "Noto Sans SC", system-ui, sans-serif;
+  --ui-font: "JetBrains Mono", "Maple Mono CN", system-ui, sans-serif;
 }
+
+/* 界面中文 Maple Mono CN（build-fonts.py 生成子集） */
+@font-face {
+  font-family: "Maple Mono CN";
+  src: url("./assets/fonts/maple-ui.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --board-font: "JetBrains Mono", "Maple Mono CN", system-ui, sans-serif;
+}
+.excalidraw {
+  --ui-font: "JetBrains Mono", "Maple Mono CN", system-ui, sans-serif;
+}
+
+.topbar-actions { display: flex; gap: 8px; }
+.panel {
+  position: absolute;
+  top: 48px;
+  right: 12px;
+  z-index: 10;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1b1b1f;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  font-size: 13px;
+}
+html[data-theme="dark"] .panel {
+  background: #1e1e1e;
+  color: #e3e3e8;
+  border-color: #333;
+}
+.panel-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.panel-label { opacity: 0.75; }
+.panel-error { color: #e03131; }
+.panel-note { margin-top: 10px; opacity: 0.65; font-size: 12px; }
+.chip {
+  font: inherit;
+  padding: 4px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.chip.active { background: #1971c2; border-color: #1971c2; color: #fff; }
+.color-input-label { display: inline-flex; align-items: center; gap: 6px; }
+.color-input-label input[type="color"] { width: 28px; height: 22px; padding: 0; border: none; background: none; cursor: pointer; }
+.hex-input { width: 92px; font: inherit; padding: 4px 8px; border: 1px solid #ced4da; border-radius: 6px; background: transparent; color: inherit; }
+.size-input { width: 64px; font: inherit; padding: 4px 8px; border: 1px solid #ced4da; border-radius: 6px; background: transparent; color: inherit; }
+.swatch-row { display: flex; gap: 4px; margin-bottom: 4px; flex-wrap: wrap; }
+.swatch { width: 26px; height: 26px; border: 1px solid rgba(0,0,0,0.15); border-radius: 5px; cursor: pointer; padding: 0; }
+.swatch:hover { outline: 2px solid #1971c2; }
+.font-list { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow: auto; }
+.font-row { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 6px; }
+.font-row.active { background: rgba(25, 113, 194, 0.14); }
+.font-name { flex: 1; text-align: left; font: inherit; background: none; border: none; color: inherit; cursor: pointer; padding: 4px; }
+.mini { font: inherit; font-size: 12px; background: none; border: 1px solid #ced4da; border-radius: 5px; color: inherit; cursor: pointer; padding: 2px 6px; }
+.upload-label { cursor: pointer; }

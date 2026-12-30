@@ -10,28 +10,51 @@
 - 场景自动保存到浏览器 localStorage，刷新不丢
 - 导出用画板自带菜单（左上角）：PNG、SVG、`.excalidraw` 源文件，也可导入
   `.excalidraw` 继续编辑；导出 PNG 可选嵌场景数据，拖回画板能再改
+- 顶栏「颜色」面板：描边/填充切换、自定义色盘（原生 color input）、
+  HEX 输入校验、多色阶色板、最近使用颜色（localStorage）
+- 顶栏「字体」面板：字体列表（置顶/收藏、隐藏内置字体、上下移排序，
+  偏好存 localStorage）、字号 S/M/L/XL + 数字输入（8–200px）、
+  上传自定义字体（ttf/otf/woff/woff2，存 IndexedDB，刷新还在，可删除）
+
+上传字体导出限制：PNG 导出走画布渲染，能带上上传字体；SVG 导出只引用
+字体名、不内嵌字体文件，换台没装该字体的机器打开会回退默认字体。
 
 ## 字体：英文数字与中文两套
 
 - 英文数字：**JetBrains Mono**
-- 中文汉字：**Noto Sans SC**
+- 中文汉字：**Maple Mono NF CN unhinted**（Maple Mono CN）
 
-实现方式：Excalidraw 画布英文走 Excalifont 字体分片、中文走 Xiaolai
-分片，每个分片带 unicode-range。`scripts/build-fonts.py` 把包内字体拷到
-`public/excalidraw-assets/fonts/` 自托管（不依赖境外 CDN），再按每个
-分片的 unicode-range 用 JetBrains Mono / Noto Sans SC 重新子集化替换
-文件内容，文件名不变。所以画布显示和导出 PNG/SVG 内嵌的都是这两套字体。
-界面字体同样是这两套（`src/fonts.css` 用 unicode-range 分开拉丁与汉字）。
+字体选择器里默认字体显示真名「JetBrains Mono + Maple Mono CN」。
+
+实现方式（源码层，不是 CSS 遮盖）：
+
+1. `scripts/patch-font-names.py`（npm postinstall 自动跑）：改
+   `@excalidraw/excalidraw` 包内字体注册表——`Excalifont:5` 改名为
+   `"JetBrains Mono + Maple Mono CN":5`（id 不变，旧场景兼容）、
+   中文回退家族 `Xiaolai` 改名 `Maple Mono CN` 并更新 metrics、
+   font 字符串加引号（新名含 `+`）、选择器显示名去引号、
+   `ea()` 注入 `window.__boardCustomFonts` 查询支持上传字体。
+   补丁幂等，找不到预期代码会报错，避免包升级后静默失效。
+2. `scripts/build-fonts.py`：把包内字体拷到
+   `public/excalidraw-assets-v2/fonts/` 自托管（v2 路径防浏览器旧缓存），
+   按每个分片的 unicode-range 子集化替换文件内容：
+   Excalifont 7 个分片 → JetBrains Mono，Xiaolai 209 个分片 → Maple Mono CN。
+   Maple 从官方 GitHub `subframe7536/maple-font` v7.9 发布包
+   `MapleMono-NF-CN-unhinted.zip` 下载并校验 sha256，只取 Regular。
+   脚本断言两个家族每个分片都被替换（此前变量名含 `$` 的 4 个中文分片
+   被解析漏掉，「标」等字仍是原字体，已修复）。
+   Maple 未覆盖的生僻字分片为空，浏览器回退系统字体。
+   界面中文字体同样是 Maple Mono CN（GB2312 子集自托管）。
 
 两套字体均为 OFL 许可：JetBrains Mono 许可在 `src/assets/fonts/OFL.txt`，
-Noto Sans SC 构建时从 Google Fonts 官方仓库下载。
+Maple Mono 为 OFL-1.1（发布包内 LICENSE.txt）。
 
 ## 本地运行
 
 ```bash
-npm install
-pip install fonttools brotli   # 字体子集化用
-python3 scripts/build-fonts.py # 生成自托管字体分片（首次会下载 Noto Sans SC）
+npm install            # postinstall 自动打字体真名补丁
+pip install fonttools brotli
+python3 scripts/build-fonts.py # 生成自托管字体分片（首次下载 Maple 发布包）
 npm run dev
 ```
 
@@ -40,7 +63,8 @@ npm run dev
 ## 部署
 
 推到 `main` 分支后 GitHub Actions 自动构建并部署到 GitHub Pages
-（`.github/workflows/deploy.yml`），构建时同样先跑字体子集化脚本。
+（`.github/workflows/deploy.yml`），构建时同样先跑字体子集化脚本，
+Maple 发布包走 Actions 缓存。
 
 ## 说明
 

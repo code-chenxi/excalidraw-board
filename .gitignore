@@ -2,3 +2,5 @@ node_modules/
 dist/
 .cache-fonts/
 public/excalidraw-assets/
+public/excalidraw-assets-v2/
+src/assets/fonts/maple-ui.woff2
